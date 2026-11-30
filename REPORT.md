@@ -3,119 +3,95 @@
 **Mã số:** 2A202603903  
 **Seed (in từ set_student):**  2091651373
 
-<!-- Cách dùng: các dòng <!-- 📓 ... --> là chú thích mục này lấy số / bằng chứng từ ô nào trong starter.ipynb.
-     Điền xong thì xoá chú thích để báo cáo gọn 1 trang. -->
 
 ## 0. Kết quả
-<!-- 📓 starter.ipynb › "Đóng gói và nộp": ô `rFinal = L.run(BEST, "final", seed_offset=0)` + `L.save_submission(rFinal)`.
-     Accuracy val lấy từ `L.viz.diagnose(rFinal)`; số lần chạy = đếm dòng trong runs.csv (không tính 3 run "seed+k", vì đã tắt log). -->
-Accuracy val của bản nộp __,__% · Số lần chạy trong `runs.csv` __  
-Cấu hình nộp là thí nghiệm: __ (xem mục 3)
+Accuracy val của bản nộp 92.22% · Số lần chạy trong `runs.csv` 156  
+Cấu hình nộp là thí nghiệm: X (xem mục 3)
 
 ## 1. Vì sao bản khởi điểm (thí nghiệm A) học kém?
-<!-- 📓 starter.ipynb › "Chặng 0" (nhận xét về A, đường cong train/val) + "Chặng 1 · Khám bệnh":
-     - Loss bước 0, overfit một batch (A và bản normalize), feature_stats → ô `L.check_step0 / overfit_one_batch / feature_stats`
-     - Lập luận → bốn ô "Trả lời 1–4" ngay dưới đó (chép ý chính, không cần chép nguyên văn)
-     - So sánh trước/sau → thí nghiệm B (`rB`, `L.viz.diagnose(rB)`) -->
 - **Loss bước 0** = 3.77 so với ln 43 = 3.76 → khớp → loại trừ: lỗi về nhãn, số lớp và hàm loss
 - **Overfit 16 ảnh (cấu hình A)**: loss 3.75 → 1.51 sau 200 bước; **có chuẩn hoá**: loss 3.83 → 0.01
-  → nguyên nhân nằm ở: Thang đo đầu vào bị lệch
+  → nguyên nhân nằm ở: Thang đo đầu vào bị lệch giữa các cột
 - **Thống kê đặc trưng**: mean mỗi cột 0.019…0.318, std mỗi cột 0.047…0.205 → điều đáng nghi: mean và std chưa đưa về 1 thang đo chuẩn
 - **Trước/sau (B so với A)**: val 45.0% → 88.5% (tăng 44.5 điểm) → kết luận: Dữ liệu cần phải được chuẩn hóa trước khi mang vào train.
 - **Điều hai phép kiểm đã loại trừ**: lỗi về nhãn, số lớp và hàm loss.
 
 ## 2. Bảng thí nghiệm (mỗi lần chỉ đổi một thứ)
-<!-- 📓 Mỗi dòng ứng với một ô thí nghiệm trong starter.ipynb:
-     A → "Chặng 0" · B → ô "Thí nghiệm B" (Chặng 1) · C–H → "Chặng 2" · M (+ sigmoid/tanh) → "Chặng 2b" ·
-     I–L, X → "Chặng 3" (X là ô "khu thử nghiệm tự do").
-     Cột "Dự đoán val" = số `GUESS` bạn đã đưa vào `L.predict(GUESS, ...)` trước khi chạy;
-     "Kết quả val" = `rX.val_acc` / dòng cuối `L.viz.diagnose(rX)`, hoặc cột val_acc trong runs.csv;
-     "Hiện tượng" = kết luận chữ của `L.viz.diagnose`; "Vì sao" = lời giải thích của bạn.
-     Thêm/bớt dòng cho khớp số lần bạn thật sự đã chạy (nhân bản ô thì nhân bản dòng). -->
+Từ D trở đi, mốc so sánh là C1 (momentum 0.9) và mọi lượt chạy dùng `seed_offset = 0`.
+
 | Mã | Lượt tham chiếu | Tham số thay đổi | Dự đoán val (%) | Kết quả val (%) | Hiện tượng (underfit / overfit / phân kỳ / ổn) | Vì sao |
 |---|---|---|---|---|---|---|
-| A | Khởi điểm |  | 85 | 45.0  | underfit (train − val = 6.4 điểm; gradient ổn, lớp đầu/cuối = 0.84) | Đầu vào chưa chuẩn hoá (mean ≠ 0, std khác nhau giữa các cột) nên mạng học rất chậm: loss chỉ giảm từ 3.76 -> 1.51|
-| B | A | normalize: False → True | 85 | 88.5 (train 97.7) | ổn (train − val = 9.2 điểm; gradient ổn, lớp đầu/cuối = 1.55) | Chuẩn hoá đưa các cột về cùng thang (mean 0, std 1, tính trên train) nên loss giảm nhanh (3.83 -> 0.01 sau 200 bước), train tăng 51.4 → 97.7 và val tăng 45.0 → 88.5 (+43.5 điểm). |
-| C0 | B | momentum: 0.0 → 0.5 | 85 | 90.5 (train 99.1) | ổn (train − val = 8.6 điểm; val_loss 1.46 → 0.34) | Momentum cộng dồn hướng cập nhật của các bước trước nên đi nhanh hơn B: val tăng 88.5 → 90.5 (+2.0 điểm) với cùng lr 0.01 và 10 epoch. Khoảng cách train–val vẫn ở mức vừa phải |
-| C1 | B | momentum: 0.0 → 0.9 | 90 | 91.3 (train 100.0) | overfit (train − val = 8.7 điểm;  | Momentum lớn hơn đẩy mạng hội tụ nhanh nhất: epoch 1 đã đạt val 88.4 (C0 chỉ 63.2). Mạng học thuộc tập train rất nhanh nên val không tăng thêm|
-| C2 | B | momentum: 0.0 → 1.5 | 95 | 2.3 (train 2.3) | phân kỳ (diverged = 1; val = train = 2.3% ≈ 1/43, tức đoán ngẫu nhiên) | Momentum ≥ 1 làm vận tốc cập nhật không còn bị giảm dần mà tích luỹ ngày càng lớn nên loss bùng nổ, trọng số hỏng. Dự đoán 95% lệch 92.7 điểm, đây là lượt đoán sai nhiều nhất của nhóm C |
-| D0 | C0 | lr: 0.01 → 0.5 | 85 | 83.6 (train 96.1) | overfit(train − val = 12.5 điểm) | lr quá lớn nên mỗi bước nhảy qua đáy, val_loss tăng dần dù train acc vẫn cao. |
-| D1 | C0 | lr: 0.01 → 0.05 | 90 | 91.0 (train 100.0) | ổn (train − val = 9.0 điểm) | lr gấp 5 lần giúp hội tụ nhanh hơn C0 (val 90.5 → 91.0). Train chạm 100% sớm nên val không tăng thêm. |
-| D2 | C0 | lr: 0.01 → 0.005 | 92.5 | 88.4 (train 97.6) | ổn (train − val = 9.2 điểm) | lr nhỏ nên 10 epoch chưa đủ để hội tụ, kết quả gần như bản B (88.5). Đoán 92.5 cao hơn thực tế 4.1 điểm. |
-| E0 | C0 | optimizer: sgd → adam | 90 | 87.5 (train 99.6) | không ổn định (train − val = 12.1 điểm; val_loss 1.60 ở epoch 1 rồi tăng lên 9.30) | Adam với lr 0.01 (chọn cho SGD) là quá lớn nên val_loss bùng lên dù accuracy vẫn ~87%. Mạng đoán tự tin nhưng sai nên loss rất cao. |
-| E1 | C0 | optimizer: sgd → adamw | 90 | 87.5 (train 99.6) | không ổn định (giống E0) | Kết quả giống hệt E0 từng chữ số vì weight_decay = 0 nên AdamW chính là Adam. Cần đặt weight_decay > 0 thì hai optimizer mới khác nhau. |
-| E2 | C0 | optimizer: sgd → rmsprop | 90 | 86.9 (train 99.5) | không ổn định (train − val = 12.6 điểm; val_loss 9.5 → 33.3) | RMSProp với lr 0.01 còn kém ổn định hơn Adam. Cần lr nhỏ hơn thì mới so sánh công bằng. |
-| F0 | C0 | batch_size: 128 → 16 | 85 | 91.1 (train 100.0) | overfit nhẹ (train − val = 8.9 điểm; val_loss thấp nhất 0.295 ở epoch 4 rồi nhích lên 0.303) | Batch nhỏ cho nhiều bước cập nhật hơn trong mỗi epoch (~1 400 so với ~178) nên học nhanh hơn C0 (90.5 → 91.1). Đổi lại mỗi lượt chạy lâu gấp 4 lần (8.4 s so với 2 s). |
-| F1 | C0 | batch_size: 128 → 128 (không đổi) | 90 | 90.5 (train 99.1) | ổn (giống C0) | Giá trị batch_size trùng với C0 nên đây là lượt lặp lại, kết quả giống hệt C0, cho thấy cùng seed thì tái lập được. Có thể thay bằng giá trị khác như 64 hoặc 256 để có thông tin mới. |
-| F2 | C0 | batch_size: 128 → 1024 | 90 | 69.1 (train 79.9) | underfit (train − val = 10.7 điểm; val_loss còn 1.22 ở epoch 10) | Batch lớn chỉ có ~22 bước mỗi epoch, nên sau 10 epoch mạng cập nhật quá ít và chưa hội tụ. Đoán 90 lệch 20.9 điểm. |
-| F-lr0 | F0 | lr: 0.01 → 0.1 (batch 16) | 85 | 66.5 (train 78.1) | phân kỳ (val_loss 285 → 1.3×10²⁹) | Batch nhỏ có gradient nhiễu hơn nên lr 0.1 là quá lớn, loss bùng nổ dù cờ `diverged` chưa bật. Với batch 16 nên thử lr nhỏ hơn 0.01 thay vì tăng. |
-| F-lr1 | F1 | lr: 0.01 → 0.01 (không đổi) | 90 | 90.5 (train 99.1) | ổn (giống C0, F1) | lr không đổi nên đây cũng là lượt lặp lại của C0. Cần đổi lr (ví dụ 0.02 hoặc 0.05) để tìm lr phù hợp cho batch 128. |
-| F-lr2 | F2 | lr: 0.01 → 0.001 (batch 1024) | 90 | 29.4 (train 36.3) | underfit nặng (val_loss 3.76 → 3.23, còn gần mức 3.76 = ln 43) | Batch 1024 đã ít bước, giảm lr xuống 0.001 làm mạng gần như không học. |
-| G0 | C0 | hidden: (128,) → (64,) | 80 | 90.8 (train 99.2) | ổn (train − val = 8.5 điểm) | Mạng chỉ 64 nơ-ron vẫn đạt 90.8 (hơn C0 là 90.5), cho thấy dung lượng 128 chưa phải là nút thắt. Đoán 80 thấp hơn thực tế 10.8 điểm. |
-| G1 | C0 | hidden: (128,) → (512, 256) | 80 | 91.3 (train 99.0) | ổn (train − val = 7.7 điểm, nhỏ nhất nhóm G) | Mạng rộng và sâu hơn cho val cao nhất nhóm G (91.3) với khoảng cách train–val nhỏ nhất. Mất ~5 s thay vì ~2 s. |
-| G2 | C0 | hidden: (128,) → (1024, 512, 256) | 80 | 88.9 (train 98.5) | overfit/khó tối ưu (train − val = 9.6 điểm; val_loss 3.02 → 0.39) | Mạng quá lớn cần nhiều epoch hơn nên sau 10 epoch val thấp hơn C0 (88.9 so với 90.5). Mất 11.5 s, tức lớn gấp 5 lần mà không tốt hơn. |
-| H0 | G0 | epochs: 10 → 64 (hidden 64) | 85 | 91.5 (train 100.0) | overfit nhẹ (train − val = 8.5 điểm; val_loss thấp nhất 0.292 ở epoch 37/64) | Thêm epoch chỉ tăng val từ 90.8 lên 91.5 (+0.7 điểm) |
-| H1 | G1 | epochs: 10 → 125 (hidden 512,256) | 90 | 92.0 (train 100.0) | overfit (train − val = 8.0 điểm; val_loss thấp nhất 0.285 ở epoch 20/125 rồi tăng lên 0.312) | Val cao nhất toàn bộ các lượt (92.0) nhưng chạy mất 61 s, nên dùng dropout hoặc weight decay thay vì chỉ thêm epoch. |
-| H2 | G2 | epochs: 10 → 500 (hidden 1024,512,256) | 95 | 89.8 (train 100.0) | overfit nặng (train − val = 10.2 điểm; val_loss thấp nhất 0.364 ở epoch 20/500 rồi tăng lên 0.512) | 500 epoch mất 559 s (~9 phút) mà val chỉ 89.8, thấp hơn H1. Đoán 95 lệch 5.2 điểm, đây là ví dụ cho thấy thêm epoch không bù được một mạng quá lớn. |
-| M-relu | C1 | hidden: (128,) → (256,)×6 (activation giữ relu) | | | | |
-| M-sigmoid | M-relu | activation: relu → sigmoid | | | | |
-| M-tanh | M-relu | activation: relu → tanh | | | | |
-| I0 | C1 | dropout: 0.0 → 0.2 | 85 | | | |
-| I1 | C1 | dropout: 0.0 → __ | | | | |
-| I2 | C1 | dropout: 0.0 → __ | | | | |
-| J0 | C1 | weight_decay: 0.0 → __ | | | | |
-| J1 | C1 | weight_decay: 0.0 → __ | | | | |
-| J2 | C1 | weight_decay: 0.0 → __ | | | | |
-| K0 | C1 | scheduler: None → __ | | | | |
-| K1 | C1 | scheduler: None → __ | | | | |
-| K2 | C1 | scheduler: None → __ | | | | |
-| L0 | C1 | input_noise: 0.0 → __ | | | | |
-| L1 | C1 | input_noise: 0.0 → __ | | | | |
-| L2 | C1 | input_noise: 0.0 → __ | | | | |
-| X | __ | __: __ → __ | | | | |
+| A | Khởi điểm | (không đổi) | 85 | 45.0 | underfit | Đầu vào chưa chuẩn hoá (mean ≠ 0, std khác nhau giữa các cột) nên mạng học rất chậm. Loss chỉ giảm từ 3.76 xuống 1.51 sau 200 bước|
+| B | A | normalize: False → True | 85 | 88.5 | ổn | Chuẩn hoá đưa các cột về cùng thang (mean 0, std 1, tính trên train) nên loss giảm nhanh từ 3.83 -> 0.01 |
+| C0 | B | momentum: 0.0 → 0.5 | 85 | 90.5 | ổn | Momentum cộng dồn hướng cập nhật của các bước trước nên đi nhanh hơn B với cùng lr 0.01. Val tăng 88.5 → 90.5. |
+| C1 | B | momentum: 0.0 → 0.9 | 90 | 91.3  | ổn | Momentum lớn hơn hội tụ nhanh nhất (train chạm 100%) nên được chọn làm mốc cho các chặng sau. Val chỉ hơn C0 khoảng 0.9 điểm. |
+| C2 | B | momentum: 0.0 → 1.5 | 95 | 2.3 | phân kỳ | Momentum ≥ 1 làm vận tốc không còn bị giảm dần mà tích luỹ mãi nên loss bùng nổ. Dự đoán 95% lệch 92.7 điểm, là lần đoán sai nhiều nhất. |
+| D0 | C1 | lr: 0.01 → 0.5 | 85 | 26.8  | phân kỳ  | Bước nhảy quá lớn nên loss thành vô cực và trọng số hỏng. Cần giảm lr từ 10 lần trở lên. |
+| D1 | C1 | lr: 0.01 → 0.05 | 90 | 91.9 (train 100.0) | ổn | lr lớn hơn 5 lần vẫn ổn nhờ chuẩn hoá và hơn C1 khoảng 0.6 điểm. Mức chênh này gần với nhiễu seed nên chưa chắc là thật. |
+| D2 | C1 | lr: 0.01 → 0.005 | 92.5 | 91.2 (train 100.0) | ổn | lr nhỏ hơn vẫn hội tụ trong 10 epoch vì momentum 0.9 đã tăng tốc. Val gần như bằng C1 nên lr không phải nút thắt ở vùng này. |
+| E0 | C1 | optimizer: sgd → adam | 90 | 87.5 (train 99.6) | overfit  | Adam với lr 0.01 (chọn cho SGD) là quá lớn nên val_loss bùng lên dù accuracy vẫn gần 87%. Mạng đoán tự tin nhưng sai nên loss rất cao. |
+| E1 | C1 | optimizer: sgd → adamw | 90 | 87.5 (train 99.6) | overfit | Kết quả trùng E0 từng chữ số vì weight_decay = 0 nên AdamW chính là Adam. Cần weight_decay > 0 thì hai optimizer mới khác nhau. |
+| E2 | C1 | optimizer: sgd → rmsprop | 90 | 84.9 (train 99.0) | overfit  | RMSProp với lr 0.01 kém ổn định hơn cả Adam. Cần lr nhỏ hơn thì mới so sánh công bằng với SGD. |
+| F0 | C1 | batch_size: 128 → 16 | 85 | 90.4 (train 100.0) | ổn | Batch nhỏ cho nhiều bước hơn nhưng gradient nhiễu hơn nên không tốt hơn C1 (91.3). Mỗi lượt chạy lâu gấp khoảng 4 lần. |
+| F1 | C1 | batch_size: 128 → 128 (không đổi) | 90 | 91.3 (train 100.0) | ổn | Đây là lượt lặp lại C1 và cho kết quả y hệt, chứng tỏ cùng seed thì tái lập được. Lần sau nên đổi sang giá trị khác (64 hoặc 256) để có thông tin mới. |
+| F2 | C1 | batch_size: 128 → 1024 | 90 | 89.5 (train 98.0) | ổn | Batch lớn chỉ có khoảng 22 bước mỗi epoch nên mạng cập nhật ít hơn C1. Nhờ momentum 0.9 nên vẫn đạt 89.5. |
+| F-lr0 | F0 | lr: 0.01 → 0.1 (batch 16) | 85 | 2.3 (train 2.3) | phân kỳ  | Batch nhỏ có gradient nhiễu nên lr 0.1 kết hợp momentum 0.9 là quá lớn. Với batch 16 nên thử lr nhỏ hơn 0.01 thay vì tăng. |
+| F-lr1 | F1 | lr: 0.01 → 0.01 (không đổi) | 90 | 91.3 (train 100.0) | ổn | lr không đổi nên đây lại là lượt lặp lại C1. Cần đổi lr (0.02 hoặc 0.05) để tìm lr phù hợp cho batch 128. |
+| F-lr2 | F2 | lr: 0.01 → 0.001 (batch 1024) | 90 | 54.0 (train 62.1) | underfit nặng (train chỉ 62.1%, chưa khớp nổi tập train) | Batch 1024 đã ít bước, giảm lr xuống 0.001 làm mỗi bước quá nhỏ nên mạng học chưa đủ trong 10 epoch.  |
+| G0 | C1 | hidden: (128,) → (64,) | 80 | 91.2 (train 100.0) | ổn (train − val = 8.8 điểm) | Mạng chỉ 64 nơ-ron vẫn gần bằng C1 (91.3) nên độ rộng 128 chưa phải nút thắt. |
+| G1 | C1 | hidden: (128,) → (512, 256) | 80 | 91.9 (train 100.0) | ổn (train − val = 8.1 điểm) | Mạng rộng và sâu hơn cho val cao nhất nhóm G nhưng chỉ hơn C1 khoảng 0.6 điểm. Mỗi lượt chạy lâu gấp khoảng 2.5 lần. |
+| G2 | C1 | hidden: (128,) → (1024, 512, 256) | 80 | 90.0 (train 100.0) | overfit (train − val = 10.0 điểm) | Mạng quá lớn so với 22 770 ảnh nên học thuộc train mà val thấp hơn C1. Chạy lâu gấp khoảng 6 lần mà không tốt hơn. |
+| H0 | G0 | epochs: 10 → 64 (hidden 64) | 85 | 91.5 (train 100.0) | overfit nhẹ (train − val = 8.6 điểm) | Train đã chạm 100% từ sớm nên thêm epoch chỉ tăng val từ 91.2 lên 91.5. |
+| H1 | G1 | epochs: 10 → 125 (hidden 512, 256) | 90 | 92.2 (train 100.0) | overfit (train − val = 7.8 điểm) | Val cao nhất nhóm H nhưng chạy mất khoảng 62 s, gấp 12 lần G1 mà chỉ hơn 0.3 điểm.  |
+| H2 | G2 | epochs: 10 → 500 (hidden 1024, 512, 256) | 95 | 90.4 (train 100.0) | overfit nặng (train − val = 9.6 điểm) | 500 epoch mất khoảng 586 s (gần 10 phút) mà val vẫn thấp hơn H1. Đoán 95 lệch 4.6 điểm: thêm epoch không bù được một mạng quá lớn. |
+| M-relu | C1 | hidden: (128,) → (256,)×6 (activation giữ relu) | 85 | 83.7 (train 98.5) | overfit (train − val = 14.7 điểm; gradient ổn, lớp đầu/cuối = 1.28) | ReLU giữ được gradient qua 6 lớp nên mạng học được, nhưng mạng quá lớn so với dữ liệu nên overfit. Val thấp hơn C1 (91.3) 7.6 điểm. |
+| M-sigmoid | M-relu | activation: relu → sigmoid | 85 | 4.7 (train 5.6) | không học được (gradient biến mất, lớp đầu/cuối = 6.28e-05) | Đạo hàm sigmoid ≤ 0.25 nên gradient bị nhân nhỏ dần qua mỗi lớp và lớp đầu gần như không được cập nhật. Val gần mức đoán lớp đông nhất (5.4%). |
+| M-tanh | M-relu | activation: relu → tanh | 85 | 86.1 (train 100.0) | overfit (train − val = 13.9 điểm; gradient ổn, lớp đầu/cuối = 3.84) | Đạo hàm tanh tối đa là 1 và đầu ra cân quanh 0 nên gradient đi qua 6 lớp tốt hơn sigmoid nhiều. Val vẫn thấp hơn C1 vì mạng sâu dễ overfit. |
+| I0 | C1 | dropout: 0.0 → 0.2 | 85 | 91.8 (train 100.0) | ổn (train − val = 8.2 điểm) | Dropout 0.2 tắt ngẫu nhiên một phần nơ-ron nên giảm phụ thuộc vào từng nơ-ron. Val hơn C1 khoảng 0.4 điểm. |
+| I1 | C1 | dropout: 0.0 → 0.4 | 8.5 (gõ nhầm, ý định 85) | 92.2 (train 100.0) | ổn (train − val = 7.8 điểm; gradient ổn, lớp đầu/cuối = 2.22) | Dropout 0.4 cho val cao nhất và khoảng cách train–val nhỏ nhất nhóm I nên được chọn làm cấu hình nộp. Hơn C1 khoảng 0.9 điểm, cần kiểm tra thêm bằng nhiều seed. |
+| I2 | C1 | dropout: 0.0 → 0.75 | 90 | 91.1 (train 99.2) | ổn, hơi underfit (train − val = 8.2 điểm) | Tắt tới 75% nơ-ron làm mạng 128 nơ-ron học khó hơn nên train tụt dưới 100%. Val thấp hơn I1 và không hơn C1. |
+| J0 | C1 | weight_decay: 0.0 → 1e-4 | 80 | 91.4 (train 100.0) | ổn | Với 10 epoch thì phạt L2 1e-4 quá nhẹ nên gần như không đổi so với C1 (91.3). |
+| J1 | C1 | weight_decay: 0.0 → 5e-4 | 85 | 91.4 (train 100.0) | ổn (giống J0) | Kết quả trùng J0 đến hai chữ số thập phân nên mức phạt này chưa đủ lớn để tạo khác biệt. |
+| J2 | C1 | weight_decay: 0.0 → 1e-3 | 90 | 91.4 (train 100.0) | ổn (giống J0, J1) | Cả ba mức đều cho cùng val nên weight decay không phải đòn bẩy ở thiết lập này. Cần thử mức lớn hơn hoặc nhiều epoch hơn mới thấy tác dụng. |
+| K0 | C1 | scheduler: None → cosine | 80 | 91.1 (train 100.0) | ổn | Lịch cosine giảm lr dần nhưng 10 epoch quá ngắn để có lợi, val thấp hơn C1 một chút (91.3). Chênh lệch nằm trong nhiễu seed. |
+| K1 | C1 | scheduler: None → onecycle | 90 | 90.9 (train 100.0) | ổn | One-cycle tăng rồi giảm lr nên phần đầu có lr lớn, không có lợi với lượt chạy ngắn 10 epoch. Val thấp hơn C1 khoảng 0.4 điểm. |
+| L0 | C1 | input_noise: 0.0 → 2 | 75 | 90.7 (train 99.2) | ổn, hơi underfit (train − val = 8.6 điểm) | Đặc trưng đã chuẩn hoá (std 1) nên nhiễu 2 lấn át tín hiệu và làm train không còn 100%. Val thấp hơn C1. |
+| L1 | C1 | input_noise: 0.0 → 1 | 80 | 92.1 (train 100.0) | ổn (train − val = 7.9 điểm) | Nhiễu bằng 1 std hoạt động như tăng cường dữ liệu và cho val cao thứ hai nhóm này. Hơn C1 khoảng 0.8 điểm nhưng vẫn kém I1. |
+| L2 | C1 | input_noise: 0.0 → 0.5 | 90 | 91.6 (train 100.0) | ổn (train − val = 8.4 điểm) | Nhiễu nhẹ hơn nên hiệu quả điều chuẩn yếu hơn L1. Val nằm giữa C1 và L1. |
+| X | I1 | (lặp lại I1 làm cấu hình nộp: dropout 0.4) | 95 | 92.2 (train 100.0) | ổn  | Chạy lại I1 với `seed_offset = 0` cho kết quả y hệt, đây là bản được đóng gói. Các lượt X trước đó (lr 0.05, weight_decay 1e-3, momentum 0.85–0.975) đạt tối đa 92.1. |
 
-<!-- Cho riêng M: điền thêm dưới bảng 1–2 dòng theo "Trả lời M" trong starter.ipynb:
-     tỉ số gradient lớp đầu / lớp cuối (sigmoid) = __ ; val sigmoid sâu = __% so với mức "luôn đoán lớp đông nhất" 5,4%. -->
+Cho riêng M: tỉ số gradient lớp đầu / lớp cuối của sigmoid = 6.28e-05; val sigmoid sâu = 4.7% so với mức "luôn đoán lớp đông nhất" 5.4%.
 
 ### 2b. Ba hình đã chọn để trình chiếu
-<!-- 📓 starter.ipynb › "Trình chiếu: chọn 3 hình cho 3 hiện tượng".
-     Hình lấy từ `L.viz.report(r)` / `L.viz.compare(tags=[...])` / `L.viz.gradients(rM)`.
-     Mỗi hình đúng 3 ý: tôi thấy gì · vì sao · đổi gì để sửa. -->
-1. **Underfit / hiện tượng:** hình từ lần chạy __ — tôi thấy __; vì __; đổi __ để sửa.
-2. **Overfit / hiện tượng:** hình từ lần chạy __ — tôi thấy __; vì __; đổi __ để sửa.
-3. **Phân kỳ / hiện tượng khác:** hình từ lần chạy C2 — tôi thấy giá trị lệch xa nhất so với dự đoán; vì momentum >= 1 dẫn đến vận tốc bị tích tụ, khiến cho loss bùng nổ; đổi momentum trong khoảng [0; 1) để sửa.
+1. **Underfit:** hình từ lần chạy F-lr2 — tôi thấy train chỉ 62.1% và val 54.0%, hai đường còn đang đi lên khi hết 10 epoch; vì batch 1024 đã ít bước mà lr 0.001 làm mỗi bước quá nhỏ; đổi lr tăng lại (0.01–0.05) hoặc thêm epoch để sửa.
+2. **Overfit:** hình từ lần chạy E0 — tôi thấy train 99.6% nhưng val 87.5% và val_loss tăng vọt từ 1.60 lên 9.30; vì Adam với lr 0.01 (lr chọn cho SGD) quá lớn nên mạng đoán sai một cách tự tin; đổi lr xuống 1e-3 hoặc thêm dropout, weight decay để sửa.
+3. **Phân kỳ:** hình từ lần chạy C2 — tôi thấy loss bùng nổ và val ≈ 2.3% (đoán ngẫu nhiên) dù dự đoán là 95%; vì momentum ≥ 1 làm vận tốc tích luỹ không giảm; đổi momentum trong khoảng [0, 1) để sửa.
 
 ## 3. Cấu hình cuối
-<!-- 📓 starter.ipynb › "Đóng gói và nộp": biến `BEST` (in `print(rFinal.config)` để lấy từng khoá).
-     "3 tốt nhất / 3 tệ nhất": sắp theo val_acc trong runs.csv hoặc nhìn `L.viz.compare(title="Chặng 2")`.
-     Có thể thêm 1–2 câu từ ô "Accuracy chưa nói hết" (macro-F1, lớp yếu nhất, cặp bị nhầm trong `L.viz.confusions`). -->
 | Thành phần | Giá trị | Lý do chọn (dựa vào thí nghiệm nào) |
 |---|---|---|
-| normalize | | |
-| hidden | | |
-| activation | | |
-| optimizer | | |
-| lr / scheduler | | |
-| momentum | | |
-| batch_size | | |
-| epochs | | |
-| dropout / weight_decay | | |
-| khác (input_noise, label_smoothing…) | | |
+| normalize | True | B: val tăng từ 45.0 lên 88.5 nên bắt buộc. |
+| hidden | (128,) | G0, G1, G2: rộng hoặc sâu hơn không tăng đáng kể (±0.6 điểm), mạng nhỏ chạy nhanh nhất. |
+| activation | relu | M: sigmoid gradient biến mất (4.7%), tanh và relu đều overfit ở mạng sâu nên chọn relu đơn giản nhất. |
+| optimizer | sgd | E0–E2: Adam, AdamW, RMSProp với lr 0.01 đều thấp hơn SGD (84.9–87.5 so với 91.3). |
+| lr | 0.01 | D1, D2: lr 0.05 và 0.005 chênh dưới 0.7 điểm, giữ 0.01 vì ở giữa vùng ổn định. |
+| scheduler | None | K0, K1: cosine và onecycle không hơn C1 trong 10 epoch. |
+| momentum | 0.9 | C1: hội tụ nhanh nhất; C2 (1.5) phân kỳ nên không vượt 1. |
+| batch_size | 128 | F0, F2: batch 16 và 1024 đều không hơn 128. |
+| epochs | 10 | H: thêm epoch chỉ tăng ≤ 0.3 điểm mà chạy lâu gấp 6–60 lần. |
+| dropout | 0.4 | I1: val cao nhất (92.2) và khoảng cách train–val nhỏ nhất nhóm I. |
+| weight_decay | 0 | J0–J2: ba mức đều cho cùng val 91.4 nên không cần. |
+| khác (input_noise, label_smoothing…) | 0 | L1 (noise 1) đạt 92.1, kém I1 nên không dùng; label_smoothing chưa thử. |
 
-**3 lần chạy tốt nhất (val):** __ (__%), __ (__%), __ (__%)  
-**3 lần chạy tệ nhất (val):** __ (__%), __ (__%), __ (__%)  
-**Lớp yếu nhất:** __, hay bị nhầm sang __; macro-F1 = __%; nguyên nhân (ít dữ liệu / hai biển giống nhau / ảnh xấu): __
+**3 lần chạy tốt nhất (val):** 92.22 (train 100.0%, I1/final), 92.20 (train 100.0%, H1), 92.12 (train 100.0%, X: lr 0.05, momentum 0.875, weight_decay 1e-3)  
+**3 lần chạy tệ nhất (val):** 2.33 (train 2.33%, C2 và F-lr0), 4.65 (train 5.63%, M-sigmoid), 5.43 (train 5.87%, M-sigmoid với momentum 0.5)  
+**Lớp yếu nhất:** lớp 40 (Roundabout mandatory) với recall 0.03, hay bị nhầm sang Speed limit 120 (11/30 ảnh val); macro-F1 = 90.32%; nguyên nhân: ít dữ liệu (210 ảnh train so với trung vị 360 ảnh mỗi lớp) và ảnh 32×32 nhỏ nên HOG khó phân biệt các biển tròn.
 
 ## 4. Điều tôi KHÔNG chắc
-<!-- 📓 starter.ipynb › "Xổ số seed: cùng cấu hình, khác seed thì sao?" (3 seed → khoảng dao động `lo → hi`);
-     và nhận xét về val (val chỉ là một tập, điểm chấm thật nằm trên test). -->
-- **Nhiễu theo seed:** cùng cấu hình __ cho val từ __% đến __% (chênh __ điểm) → những chênh lệch nhỏ hơn __ điểm trong bảng mục 2 chưa chắc là thật.
-- **Giới hạn của val:** __
-- **Điều chưa thử:** __
+- **Nhiễu theo seed:** cùng cấu hình C1 cho val từ 91.01% đến 91.68% (chênh 0.67 điểm) → những chênh lệch nhỏ hơn 0.5 điểm trong bảng mục 2 chưa chắc là thật.
+- **Giới hạn của val:** 92.2%, nhưng sẽ chỉnh thêm
+- **Điều chưa thử:** Tăng giá trị của `weight_decay` để có cái nhìn rõ hơn để phân biệt Adam và AdamW
 
 ## 5. Nếu có thêm 30 phút, tôi sẽ thử gì và dự đoán kết quả
-<!-- 📓 starter.ipynb › "🔮 Bạn đoán giỏi đến đâu?" cho biết bạn hay đoán cao hay thấp (sai lệch trung bình, thí nghiệm bất ngờ nhất);
-     dùng nó để căn dự đoán ở đây. Thử ở "Khu thử nghiệm tự do" (ô X). -->
-- **Thử:** đổi một thứ duy nhất: __ (từ __ sang __), giữ nguyên __
-- **Dự đoán val:** __% (vì __)
-- **Tôi sẽ biết dự đoán sai nếu:** __
+- **Thử:** đổi một thứ duy nhất: `momentum` (từ 1.5 sang 0.99), giữ nguyên phương án triển khai C2
+- **Dự đoán val:** 92%
