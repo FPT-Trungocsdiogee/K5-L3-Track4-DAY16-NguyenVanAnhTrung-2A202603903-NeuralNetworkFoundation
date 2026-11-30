@@ -57,13 +57,21 @@ Cấu hình nộp là thí nghiệm: __ (xem mục 3)
 | H0 | G0 | epochs: 10 → 64 (hidden 64) | 85 | 91.5 (train 100.0) | overfit nhẹ (train − val = 8.5 điểm; val_loss thấp nhất 0.292 ở epoch 37/64) | Thêm epoch chỉ tăng val từ 90.8 lên 91.5 (+0.7 điểm) |
 | H1 | G1 | epochs: 10 → 125 (hidden 512,256) | 90 | 92.0 (train 100.0) | overfit (train − val = 8.0 điểm; val_loss thấp nhất 0.285 ở epoch 20/125 rồi tăng lên 0.312) | Val cao nhất toàn bộ các lượt (92.0) nhưng chạy mất 61 s, nên dùng dropout hoặc weight decay thay vì chỉ thêm epoch. |
 | H2 | G2 | epochs: 10 → 500 (hidden 1024,512,256) | 95 | 89.8 (train 100.0) | overfit nặng (train − val = 10.2 điểm; val_loss thấp nhất 0.364 ở epoch 20/500 rồi tăng lên 0.512) | 500 epoch mất 559 s (~9 phút) mà val chỉ 89.8, thấp hơn H1. Đoán 95 lệch 5.2 điểm, đây là ví dụ cho thấy thêm epoch không bù được một mạng quá lớn. |
-| M-relu | C | hidden: (128,) → (256,)×6 (activation giữ relu) | | | | |
+| M-relu | C1 | hidden: (128,) → (256,)×6 (activation giữ relu) | | | | |
 | M-sigmoid | M-relu | activation: relu → sigmoid | | | | |
 | M-tanh | M-relu | activation: relu → tanh | | | | |
-| I | C | dropout: 0.0 → __ | | | | |
-| J | C | weight_decay: 0.0 → __ | | | | |
-| K | C | scheduler: None → __ | | | | |
-| L | C | input_noise: 0.0 → __ | | | | |
+| I0 | C1 | dropout: 0.0 → 0.2 | 85 | | | |
+| I1 | C1 | dropout: 0.0 → __ | | | | |
+| I2 | C1 | dropout: 0.0 → __ | | | | |
+| J0 | C1 | weight_decay: 0.0 → __ | | | | |
+| J1 | C1 | weight_decay: 0.0 → __ | | | | |
+| J2 | C1 | weight_decay: 0.0 → __ | | | | |
+| K0 | C1 | scheduler: None → __ | | | | |
+| K1 | C1 | scheduler: None → __ | | | | |
+| K2 | C1 | scheduler: None → __ | | | | |
+| L0 | C1 | input_noise: 0.0 → __ | | | | |
+| L1 | C1 | input_noise: 0.0 → __ | | | | |
+| L2 | C1 | input_noise: 0.0 → __ | | | | |
 | X | __ | __: __ → __ | | | | |
 
 <!-- Cho riêng M: điền thêm dưới bảng 1–2 dòng theo "Trả lời M" trong starter.ipynb:
